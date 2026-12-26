@@ -66,6 +66,31 @@ https://YOUR-SITE.vercel.app/receipt.html?t=
    - logs both messages with the gateway response
 3. Reports -> Daily / Monthly / Yearly tabs show sales count, revenue, cost, profit, and SMS success/failure per period, with charts and totals.
 
+## Vercel settings checklist
+
+When you import the repo on Vercel (New Project -> Import):
+
+| Setting | Value |
+|---|---|
+| Framework Preset | **Other** |
+| Build Command | leave **empty** |
+| Output Directory | leave **empty** |
+| Install Command | leave default |
+| Root Directory | leave default — `index.html` and the `api` folder must sit at the repo root |
+
+After the first deploy:
+
+1. **Settings -> Environment Variables** -> add `ARKESEL_API_KEY` (value: your Arkesel key), scope: Production. Then **Deployments -> Redeploy** (env vars only apply to new deployments).
+2. **Settings -> Functions -> Function Region** (optional): pick Western Europe, e.g. Paris, for the lowest latency to Ghana. Default works fine too.
+3. **Deployment Protection**: keep it off for Production — your customers must be able to open receipt links without logging in.
+4. The free **Hobby plan** is enough for this system.
+
+Common mistakes to avoid:
+
+- Do not set a Build Command or Output Directory — this is plain HTML + one function; Vercel serves it as-is.
+- If your GitHub repo contains the files inside a subfolder (e.g. `wils-data-delivery/`), either upload the files at the repo root instead, or set **Root Directory** to that folder name in Vercel settings.
+- Changing the env var or any file always needs a new deployment (push to GitHub, or Redeploy).
+
 ## Sender ID — important
 
 Ghana carriers reject sender IDs longer than **11 characters**. `WILS DATA DELIVERY` is 18, so the default sender ID is set to **`WILS DATA`** (9 characters). If you have a registered sender ID with Arkesel, set it in Settings -> SMS gateway. The field shows a live character counter and blocks saving anything over 11.
@@ -74,15 +99,17 @@ Ghana carriers reject sender IDs longer than **11 characters**. `WILS DATA DELIV
 
 Editable in Settings -> Message templates. Variables: `{name}` `{package}` `{price}` `{ref}` `{link}`.
 
-Defaults (1 SMS segment each, no emojis, no Markdown — learned from the PENSA delivery issue):
+Default receipt SMS (already saved in your Firebase settings and verified live — passes Arkesel's content filter consistently):
 
 ```
-{name}, purchase confirmed: {package}, GHS {price}. Receipt: {link} Ref: {ref}. Thank you for patronizing WILS DATA DELIVERY!
+Thank you for patronizing WILS DATA DELIVERY, {name}! Your receipt: {link} Ref: {ref}.
 ```
 
-```
-Thank you for patronizing WILS DATA DELIVERY, {name}! Your {package} will be active shortly. We appreciate you!
-```
+The customer receives ONE message: the thank-you with the receipt link. Leave the extra thank-you SMS box on the New Sale page unchecked.
+
+The package size and price are not in the SMS on purpose — Arkesel's anti-fraud filter blocks messages that combine the receipt link with the package size or "purchase confirmed" wording. The receipt page linked in the SMS shows all the details (package, price, date, status).
+
+Cost tip: the long Vercel URL pushes the message just past the 160-character single-segment limit, so it costs 2 SMS credits. To get to 1 credit, remove ` Ref: {ref}` from the template and/or use a shorter site domain.
 
 ## Wiring your own admin page (integration contract)
 
@@ -162,6 +189,7 @@ Note: after publishing, sales/customers/smsLogs are only writable by signed-in d
 |---|---|
 | SMS FAILED with `SENDER_ID_NOT_REGISTERED` / code 114 | **Register a sender ID first.** Arkesel refuses to send until one exists on your account: Arkesel dashboard -> **Sender IDs** -> register e.g. `WILS DATA` (max 11 chars) -> wait for approval -> make sure it is saved in Dashboard -> Settings -> SMS gateway. This was confirmed live during testing: the API key works, but the account had no registered sender ID, so every send was rejected. |
 | SMS FAILED with code 112 | Sender ID longer than 11 characters (e.g. `WILS DATA DELIVERY` = 18). Use `WILS DATA` or shorter. |
+| SMS FAILED with `prohibited content` | Arkesel's anti-fraud filter rejected the wording (confirmed by live testing). Rules that keep messages passing: never write `data` or `bundle` in lowercase anywhere in the message — this includes package names (`5GB MTN` is safe, `5GB data` is not); do not put the package size in the same message as the receipt link; avoid "purchase confirmed" phrasing together with the link. The default template passes consistently — if you edit it, re-test with the Send test SMS button. |
 | SMS FAILED with code 102 / auth error | Wrong API key — re-save it in Settings |
 | Log shows SENT (unconfirmed) | You are in direct mode; deploy via GitHub with the /api function (Option A) |
 | Receipt link 404 | Update Receipt link base URL in Settings to your real Vercel domain |

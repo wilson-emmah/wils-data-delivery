@@ -327,7 +327,7 @@ var db = firebase.firestore();
 var auth = firebase.auth();
 var FV = firebase.firestore.FieldValue;
 
-var DEFAULT_TPL_RECEIPT = "{name}, purchase confirmed: {package}, GHS {price}. Receipt: {link} Ref: {ref}. Thank you for patronizing WILS DATA DELIVERY!";
+var DEFAULT_TPL_RECEIPT = "Thank you for patronizing WILS DATA DELIVERY, {name}! Your receipt: {link} Ref: {ref}.";
 var DEFAULT_TPL_THANKS = "Thank you for patronizing WILS DATA DELIVERY, {name}! Your {package} will be active shortly. We appreciate you!";
 
 var state = { user:null, pub:{}, priv:{}, packages:[], sales:[], customers:[], smsLogs:[], charts:{}, page:'home', repPeriod:'daily' };
