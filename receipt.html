@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Receipt — WILS DATA DELIVERY</title>
+<style>
+:root{--grn:#0b7a3e;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--gold:#f5b301;}
+*{box-sizing:border-box}
+.hidden{display:none!important}
+body{margin:0;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:#eef2f0;color:var(--ink);padding:24px 14px;display:flex;justify-content:center;min-height:100vh}
+.r-card{background:#fff;border-radius:14px;max-width:440px;width:100%;padding:30px 28px;box-shadow:0 8px 30px rgba(0,0,0,.12);height:fit-content}
+.r-head{text-align:center;border-bottom:2px dashed var(--line);padding-bottom:16px;margin-bottom:16px}
+.r-logo{width:54px;height:54px;border-radius:14px;background:var(--grn);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;margin:0 auto 10px}
+.r-biz{font-size:18px;font-weight:800;letter-spacing:.5px}
+.r-tag{font-size:12px;color:var(--mut);margin-top:3px}
+.badge{display:inline-block;padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700;background:#dcfce7;color:#166534}
+.badge.bad{background:#fee2e2;color:#b91c1c}
+.r-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
+.r-row .k{color:var(--mut)}
+.r-row .v{font-weight:600;text-align:right;word-break:break-word}
+.r-total{display:flex;justify-content:space-between;align-items:center;padding:14px 0 4px;font-size:17px}
+.r-total .amt{font-size:24px;font-weight:800;color:var(--grn)}
+.r-thanks{text-align:center;font-size:13px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin-top:16px;line-height:1.6}
+.r-foot{text-align:center;font-size:12px;color:var(--mut);line-height:1.8;margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+.btns{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:9px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-main{background:var(--grn);color:#fff}
+.btn-wa{background:#15803d;color:#fff;text-decoration:none}
+.btn:hover{filter:brightness(.95)}
+.err-card{background:#fff;border-radius:14px;max-width:440px;width:100%;padding:34px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.err-card h2{font-size:17px;margin:12px 0 6px}
+.err-card p{font-size:13px;color:var(--mut);line-height:1.6}
+@media print{
+ body{background:#fff;padding:0}
+ .btns{display:none}
+ .r-card{box-shadow:none;border:1px solid #ddd;border-radius:0;max-width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="err-card" id="loading">
+  <div class="r-logo">WD</div>
+  <h2>Loading receipt...</h2>
+</div>
+
+<div class="err-card hidden" id="errorView">
+  <div class="r-logo" style="background:#b91c1c">!</div>
+  <h2 id="errTitle">Receipt not found</h2>
+  <p id="errMsg">Check the link in your SMS — it must look like<br>...receipt.html?t=abc123...</p>
+</div>
+
+<div class="r-card hidden" id="receiptView">
+  <div class="r-head">
+    <div class="r-logo">WD</div>
+    <div class="r-biz" id="rBiz">WILS DATA DELIVERY</div>
+    <div class="r-tag">Official Purchase Receipt</div>
+  </div>
+  <div style="text-align:center;margin-bottom:14px"><span class="badge" id="rStatus">PAID</span></div>
+  <div class="r-row"><span class="k">Receipt ref</span><span class="v" id="rRef"></span></div>
+  <div class="r-row"><span class="k">Date</span><span class="v" id="rDate"></span></div>
+  <div class="r-row"><span class="k">Customer</span><span class="v" id="rName"></span></div>
+  <div class="r-row"><span class="k">Package</span><span class="v" id="rPkg"></span></div>
+  <div class="r-row"><span class="k">Network</span><span class="v" id="rNet"></span></div>
+  <div class="r-row"><span class="k">Payment method</span><span class="v" id="rMethod"></span></div>
+  <div class="r-total"><span>Total paid</span><span class="amt" id="rAmt"></span></div>
+  <div class="r-thanks">Thank you for patronizing <b id="rBiz2">WILS DATA DELIVERY</b>!<br>Your bundle will be delivered shortly. Keep this receipt for your records.</div>
+  <div class="r-foot" id="rFoot">
+    Phone / WhatsApp: 0599762656<br>
+    MoMo: 0599762656 — Sowa Wilson (MTN)<br>
+    This receipt was generated automatically and verified in our system.
+  </div>
+  <div class="btns">
+    <button class="btn btn-main" onclick="window.print()">Download PDF / Print</button>
+    <a class="btn btn-wa" id="waLink" href="https://wa.me/233599762656" target="_blank">WhatsApp us</a>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+var FB_CONFIG = {
+  apiKey: "AIzaSyDnVFiIMU2ZDe1NZhv5J6iT-mHQzpdqVE8",
+  authDomain: "bfhg26-626cf.firebaseapp.com",
+  projectId: "bfhg26-626cf",
+  storageBucket: "bfhg26-626cf.appspot.com"
+};
+firebase.initializeApp(FB_CONFIG);
+var db = firebase.firestore();
+
+function showErr(title, msg){
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('errTitle').textContent = title;
+  document.getElementById('errMsg').textContent = msg;
+  document.getElementById('errorView').classList.remove('hidden');
+}
+
+(function(){
+  var params = new URLSearchParams(location.search);
+  var token = (params.get('t') || params.get('id') || '').trim();
+  if(!token){ showErr('Receipt link incomplete', 'This link is missing its receipt code. Use the exact link from your SMS.'); return; }
+  db.collection('receipts').doc(token).get().then(function(doc){
+    if(!doc.exists){ showErr('Receipt not found', 'No receipt matches this link. Contact WILS DATA DELIVERY on 0599762656 with your reference number.'); return; }
+    var d = doc.data();
+    var g = function(id,v){ document.getElementById(id).textContent = String(v===undefined||v===null||v===''?'—':v); };
+    g('rBiz', d.business || 'WILS DATA DELIVERY');
+    document.getElementById('rBiz2').textContent = d.business || 'WILS DATA DELIVERY';
+    g('rRef', d.ref);
+    g('rDate', d.dateStr || (d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : ''));
+    g('rName', d.customerName);
+    g('rPkg', d.packageName);
+    g('rNet', d.network);
+    g('rMethod', d.method);
+    var amt = Number(d.amount)||0;
+    document.getElementById('rAmt').textContent = 'GHS ' + amt.toFixed(2);
+    var paid = String(d.status||'PAID').toUpperCase() === 'PAID';
+    var sb = document.getElementById('rStatus');
+    sb.textContent = d.status || 'PAID';
+    sb.className = paid ? 'badge' : 'badge bad';
+    document.title = 'Receipt ' + (d.ref||'') + ' — ' + (d.business||'WILS DATA DELIVERY');
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('receiptView').classList.remove('hidden');
+  }).catch(function(e){
+    showErr('Could not load receipt', 'Database error: ' + e.code + '. Contact WILS DATA DELIVERY on 0599762656.');
+  });
+})();
+</script>
+</body>
+</html>

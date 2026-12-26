@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WILS DATA DELIVERY — Sales & SMS Dashboard</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--grn:#0b7a3e;--grn-d:#08602f;--gold:#f5b301;--red:#b91c1c;}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.hidden{display:none!important}
+a{color:#1d4ed8;text-decoration:none}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#101820,#1c2b1a)}
+.login-card{background:#fff;border-radius:14px;max-width:410px;width:100%;padding:32px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.brand .logo{width:46px;height:46px;border-radius:12px;background:var(--grn);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex-shrink:0}
+.brand h1{font-size:18px;margin:0}
+.tag{color:var(--mut);font-size:13px;margin:0 0 18px}
+label{display:block;font-size:12px;font-weight:600;color:#334155;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:70px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;color:#fff;background:var(--grn);font-family:inherit}
+.btn:hover{background:var(--grn-d)}
+.btn.gray{background:#475569}.btn.gray:hover{background:#334155}
+.btn.red{background:var(--red)}
+.btn.gold{background:var(--gold);color:#1c1917}
+.btn.full{width:100%;justify-content:center}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.err{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:9px 12px;border-radius:8px;font-size:13px;margin-top:12px}
+.lg-foot{margin-top:18px;font-size:12.5px;color:var(--mut);line-height:1.8;border-top:1px solid var(--line);padding-top:12px}
+.linkbtn{background:none;border:none;color:#1d4ed8;cursor:pointer;font-size:13px;padding:0;margin-top:12px;font-family:inherit}
+.app{display:flex;min-height:100vh}
+.side{width:232px;background:#101820;color:#cbd5e1;padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;flex-shrink:0}
+.side .brand h1{color:#fff;font-size:15px}
+.side .brand .tag{color:#94a3b8;font-size:10.5px;margin:0;letter-spacing:1.5px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:#cbd5e1;text-decoration:none;font-size:13.5px;cursor:pointer;border:none;background:none;text-align:left;font-family:inherit;width:100%}
+.nav-item:hover{background:#1e293b;color:#fff}
+.nav-item.active{background:var(--grn);color:#fff}
+.nav-item i{width:16px;text-align:center}
+.side-foot{margin-top:auto;font-size:10.5px;color:#64748b;line-height:1.6}
+.main{flex:1;padding:22px;min-width:0}
+.page{display:none}.page.active{display:block}
+h2.pg{margin:0 0 4px;font-size:20px}
+.pg-sub{color:var(--mut);font-size:13px;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.card h3{margin:0 0 14px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .lab{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.kpi .val{font-size:21px;font-weight:800;margin-top:4px}
+.kpi .sub2{font-size:11.5px;color:var(--mut);margin-top:2px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:#f8fafc;color:#475569;text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:#f8fafc}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:520px}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge.ok{background:#dcfce7;color:#166534}
+.badge.warn{background:#fef3c7;color:#92400e}
+.badge.bad{background:#fee2e2;color:#b91c1c}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.rowbtns{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.mini{padding:5px 10px;font-size:12px;border-radius:6px}
+.hint{font-size:12px;color:var(--mut);line-height:1.6}
+.ok-box{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:10px;padding:14px;margin-top:14px;line-height:1.8;font-size:13.5px;word-break:break-word}
+.warn-box{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:12px 14px;margin-top:12px;line-height:1.7;font-size:13px}
+#toast{position:fixed;right:18px;bottom:18px;z-index:99;display:none;max-width:380px;padding:12px 16px;border-radius:10px;color:#fff;font-size:13.5px;box-shadow:0 6px 24px rgba(0,0,0,.25);line-height:1.5}
+#toast.ok{background:#166534}#toast.err{background:#b91c1c}#toast.info{background:#1e40af}
+@media(max-width:840px){
+ .app{flex-direction:column}
+ .side{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
+ .nav-item{width:auto;padding:8px 10px;font-size:13px}
+ .side-foot{display:none}
+ .grid2,.grid3{grid-template-columns:1fr}
+ .main{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="view-login" class="login-wrap">
+  <div class="login-card">
+    <div class="brand"><div class="logo">WD</div><h1>WILS DATA DELIVERY</h1></div>
+    <p class="tag">Sales &amp; SMS Receipt Dashboard</p>
+
+    <div id="loginCard">
+      <form id="loginForm">
+        <div><label>Email</label><input id="lgEmail" type="email" autocomplete="username" required></div>
+        <div><label>Password</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
+        <button class="btn full" id="lgBtn" type="submit" style="margin-top:14px"><i class="fa fa-right-to-bracket"></i> Sign in</button>
+      </form>
+      <div id="lgErr" class="err hidden"></div>
+      <button class="linkbtn" id="showSignup">First time? Create the admin account</button>
+    </div>
+
+    <div id="signupCard" class="hidden">
+      <form id="signupForm">
+        <div><label>Email</label><input id="suEmail" type="email" required></div>
+        <div><label>Password (min 6 characters)</label><input id="suPass" type="password" minlength="6" required></div>
+        <div><label>Setup code</label><input id="suCode" type="text" placeholder="WILS2026" required></div>
+        <button class="btn full" id="suBtn" type="submit" style="margin-top:14px"><i class="fa fa-user-plus"></i> Create admin account</button>
+      </form>
+      <div id="suErr" class="err hidden"></div>
+      <button class="linkbtn" id="showLogin">Back to sign in</button>
+    </div>
+
+    <div class="lg-foot">
+      <i class="fa fa-phone"></i> Phone / WhatsApp: 0599762656<br>
+      <i class="fa fa-wallet"></i> MoMo: 0599762656 — Sowa Wilson (MTN)
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="view-app" class="app hidden">
+  <aside class="side">
+    <div class="brand" style="margin-bottom:14px"><div class="logo">WD</div><div><h1>WILS DATA</h1><p class="tag">DELIVERY</p></div></div>
+    <button class="nav-item active" data-page="home"><i class="fa fa-house"></i> Dashboard</button>
+    <button class="nav-item" data-page="sale"><i class="fa fa-cart-plus"></i> New Sale</button>
+    <button class="nav-item" data-page="receipts"><i class="fa fa-receipt"></i> Receipts</button>
+    <button class="nav-item" data-page="sms"><i class="fa fa-paper-plane"></i> SMS Log</button>
+    <button class="nav-item" data-page="customers"><i class="fa fa-users"></i> Customers</button>
+    <button class="nav-item" data-page="packages"><i class="fa fa-box"></i> Packages</button>
+    <button class="nav-item" data-page="reports"><i class="fa fa-chart-column"></i> Reports</button>
+    <button class="nav-item" data-page="settings"><i class="fa fa-gear"></i> Settings</button>
+    <button class="nav-item" id="btnLogout"><i class="fa fa-right-from-bracket"></i> Logout</button>
+    <div class="side-foot">WILS DATA DELIVERY<br>Sales &amp; SMS System v1.0</div>
+  </aside>
+
+  <main class="main">
+
+    <section id="page-home" class="page active">
+      <h2 class="pg">Dashboard</h2>
+      <p class="pg-sub">Live overview of sales, income and messages.</p>
+      <div class="kpis">
+        <div class="kpi"><div class="lab">Today — Sales</div><div class="val" id="kTodaySales">0</div><div class="sub2" id="kTodayProfit">Profit GHS 0.00</div></div>
+        <div class="kpi"><div class="lab">Today — Revenue</div><div class="val" id="kTodayRev">GHS 0.00</div><div class="sub2" id="kTodaySms">0 SMS</div></div>
+        <div class="kpi"><div class="lab">This Month — Revenue</div><div class="val" id="kMonthRev">GHS 0.00</div><div class="sub2" id="kMonthProfit">Profit GHS 0.00</div></div>
+        <div class="kpi"><div class="lab">This Month — SMS</div><div class="val" id="kMonthSms">0</div><div class="sub2" id="kMonthSmsFail">0 failed</div></div>
+        <div class="kpi"><div class="lab">All Time — Revenue</div><div class="val" id="kAllRev">GHS 0.00</div><div class="sub2" id="kAllProfit">Profit GHS 0.00</div></div>
+        <div class="kpi"><div class="lab">Customers</div><div class="val" id="kCustomers">0</div><div class="sub2" id="kAllSales">0 sales total</div></div>
+      </div>
+      <div class="card"><h3>Revenue — last 14 days</h3><div style="height:240px"><canvas id="chartHome"></canvas></div></div>
+      <div class="card"><h3>Recent sales</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Ref</th><th>Date</th><th>Customer</th><th>Package</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody id="tblRecent"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="page-sale" class="page">
+      <h2 class="pg">New Sale &amp; Receipt</h2>
+      <p class="pg-sub">Record a purchase — the receipt page, reference number and SMS are generated automatically.</p>
+      <div class="card" style="max-width:660px">
+        <div><label>Data package</label><select id="selPkg"></select></div>
+        <div class="hint" id="pkgInfo" style="margin-top:8px"></div>
+        <div class="grid2" style="margin-top:10px">
+          <div><label>Customer name</label><input id="saName" type="text" placeholder="e.g. Kwame Mensah"></div>
+          <div><label>Phone number</label><input id="saPhone" type="tel" placeholder="e.g. 0599762656"></div>
+        </div>
+        <div class="grid2" style="margin-top:10px">
+          <div><label>Payment method</label>
+            <select id="saMethod">
+              <option>MoMo (MTN)</option><option>MoMo (Vodafone/Telecel)</option><option>MoMo (AirtelTigo)</option><option>Cash</option><option>Bank transfer</option><option>Other</option>
+            </select></div>
+          <div><label>Note (optional)</label><input id="saNote" type="text" placeholder="optional note"></div>
+        </div>
+        <div style="margin-top:14px"><label style="display:flex;align-items:center;gap:8px;font-weight:500;font-size:13.5px"><input type="checkbox" id="saThanks" style="width:auto"> Also send a separate thank-you SMS</label></div>
+        <button class="btn" id="saSubmit" style="margin-top:16px"><i class="fa fa-bolt"></i> Record sale, create receipt &amp; send SMS</button>
+        <div class="hint" style="margin-top:10px">The customer phone is auto-formatted to 233... for the SMS gateway. The receipt link is public — anyone holding it can view that receipt.</div>
+      </div>
+      <div id="saleResult"></div>
+    </section>
+
+    <section id="page-receipts" class="page">
+      <h2 class="pg">Receipts</h2>
+      <p class="pg-sub">Every sale with its public receipt link. Copy the link or resend the SMS anytime.</p>
+      <div class="card">
+        <div class="tbl-wrap"><table><thead><tr><th>Ref</th><th>Date</th><th>Customer</th><th>Phone</th><th>Package</th><th>Amount</th><th>Actions</th></tr></thead>
+        <tbody id="tblReceipts"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="page-sms" class="page">
+      <h2 class="pg">SMS Log</h2>
+      <p class="pg-sub">Every message the system sends is recorded here with the gateway response — daily, monthly and yearly totals are in Reports.</p>
+      <div class="card">
+        <div class="rowbtns" style="margin-bottom:12px">
+          <div style="width:220px"><label>Filter</label><select id="smsFilter"><option value="all">All messages</option><option value="ok">Successful only</option><option value="fail">Failed only</option></select></div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Phone</th><th>Message</th><th>Seg</th><th>Status</th><th>Gateway response</th></tr></thead>
+        <tbody id="tblSms"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="page-customers" class="page">
+      <h2 class="pg">Customers</h2>
+      <p class="pg-sub">Built automatically from your sales.</p>
+      <div class="card">
+        <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Purchases</th><th>Total spent</th><th>Last purchase</th><th>WhatsApp</th></tr></thead>
+        <tbody id="tblCustomers"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="page-packages" class="page">
+      <h2 class="pg">Packages</h2>
+      <p class="pg-sub">Your data bundles and services. Selling price is charged to the customer; cost price is used to calculate profit.</p>
+      <div class="card">
+        <h3 id="pkgFormTitle">Add package</h3>
+        <input type="hidden" id="pkgEditId">
+        <div class="grid3">
+          <div><label>Name</label><input id="pkgName" type="text" placeholder="e.g. 5GB"></div>
+          <div><label>Network</label><select id="pkgNetwork"><option>MTN</option><option>Vodafone/Telecel</option><option>AirtelTigo</option><option>Generic</option></select></div>
+          <div><label>Type</label><select id="pkgType"><option>Data bundle</option><option>Service</option></select></div>
+        </div>
+        <div class="grid3" style="margin-top:10px">
+          <div><label>Selling price (GHS)</label><input id="pkgSell" type="number" step="0.01" min="0"></div>
+          <div><label>Cost price (GHS)</label><input id="pkgCost" type="number" step="0.01" min="0"></div>
+          <div><label>Duration</label><input id="pkgDuration" type="text" value="No Expiry"></div>
+        </div>
+        <div class="rowbtns" style="margin-top:14px">
+          <button class="btn" id="pkgSave"><i class="fa fa-floppy-disk"></i> Save package</button>
+          <button class="btn gray hidden" id="pkgCancel">Cancel edit</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>All packages</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Network</th><th>Type</th><th>Sell</th><th>Cost</th><th>Margin</th><th>Duration</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="tblPackages"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="page-reports" class="page">
+      <h2 class="pg">Reports</h2>
+      <p class="pg-sub">Income and message tracking — daily, monthly and yearly.</p>
+      <div class="card">
+        <div class="rowbtns">
+          <button class="btn mini" data-period="daily" id="repTabDaily">Daily (last 30 days)</button>
+          <button class="btn gray mini" data-period="monthly" id="repTabMonthly">Monthly</button>
+          <button class="btn gray mini" data-period="yearly" id="repTabYearly">Yearly</button>
+          <div id="repMonthWrap" class="hidden" style="width:200px"><label>Month</label><input type="month" id="repMonth"></div>
+          <div id="repYearWrap" class="hidden" style="width:140px"><label>Year</label><select id="repYear"></select></div>
+        </div>
+      </div>
+      <div class="card"><h3>Revenue &amp; profit</h3><div style="height:280px"><canvas id="chartReports"></canvas></div></div>
+      <div class="card"><h3 id="repTableTitle">Daily breakdown</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>Period</th><th>Sales</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>SMS OK</th><th>SMS Failed</th></tr></thead>
+        <tbody id="tblReports"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="page-settings" class="page">
+      <h2 class="pg">Settings</h2>
+      <p class="pg-sub">Business identity, SMS gateway and message templates.</p>
+
+      <div class="card" style="max-width:760px">
+        <h3>Business &amp; contacts</h3>
+        <div class="grid2">
+          <div><label>Business name</label><input id="stName" type="text"></div>
+          <div><label>Phone</label><input id="stPhone" type="text"></div>
+        </div>
+        <div class="grid2" style="margin-top:10px">
+          <div><label>WhatsApp</label><input id="stWa" type="text"></div>
+          <div><label>Receipt link base URL</label><input id="stBaseUrl" type="text" placeholder="https://your-site.vercel.app/receipt.html?t="></div>
+        </div>
+        <div class="grid3" style="margin-top:10px">
+          <div><label>MoMo number</label><input id="stMomoNum" type="text"></div>
+          <div><label>MoMo account name</label><input id="stMomoName" type="text"></div>
+          <div><label>MoMo network</label><input id="stMomoNet" type="text"></div>
+        </div>
+        <button class="btn" id="btnSaveBiz" style="margin-top:14px"><i class="fa fa-floppy-disk"></i> Save business info</button>
+        <div class="hint" style="margin-top:8px">The receipt link base URL must end with <b>?t=</b> — update it after deploying to Vercel.</div>
+      </div>
+
+      <div class="card" style="max-width:760px">
+        <h3>SMS gateway (Arkesel)</h3>
+        <div class="grid2">
+          <div><label>Sender ID</label><input id="stSenderId" type="text"><div class="hint" id="stSenderWarn" style="margin-top:4px"></div></div>
+          <div><label>SMS mode</label><select id="stMode"><option value="auto">Auto (proxy first, then direct)</option><option value="proxy">Proxy only (/api/send-sms)</option><option value="direct">Direct browser (status unconfirmed)</option></select></div>
+        </div>
+        <div style="margin-top:10px"><label>Proxy URL</label><input id="stProxy" type="text" placeholder="/api/send-sms"></div>
+        <div style="margin-top:10px"><label>Arkesel API key (leave blank to keep current)</label><input id="stApiKey" type="password" placeholder="saved in Firebase settings/private"></div>
+        <div class="rowbtns" style="margin-top:14px">
+          <button class="btn" id="btnSaveSms"><i class="fa fa-floppy-disk"></i> Save gateway settings</button>
+          <button class="btn gold" id="btnTestSms"><i class="fa fa-vial"></i> Send test SMS to my phone</button>
+        </div>
+        <div class="hint" style="margin-top:10px">Direct mode sends the SMS but the browser cannot read Arkesel's response (no CORS), so the log shows "SENT (unconfirmed)". Deploy the included /api/send-sms.js function via GitHub to get full success/failure recording.</div>
+      </div>
+
+      <div class="card" style="max-width:760px">
+        <h3>Message templates</h3>
+        <div><label>Receipt SMS</label><textarea id="stTplReceipt"></textarea></div>
+        <div style="margin-top:10px"><label>Thank-you SMS</label><textarea id="stTplThanks"></textarea></div>
+        <div class="hint" style="margin-top:8px">Variables: <b>{name}</b> <b>{package}</b> <b>{price}</b> <b>{ref}</b> <b>{link}</b>. Keep it short and avoid emojis to stay within 1-2 SMS segments.</div>
+        <button class="btn" id="btnSaveTpl" style="margin-top:14px"><i class="fa fa-floppy-disk"></i> Save templates</button>
+      </div>
+
+      <div class="card" style="max-width:760px">
+        <h3>Security</h3>
+        <div><label>Signup setup code</label><input id="stSetupCode" type="text"></div>
+        <div class="hint" style="margin-top:6px">Required to create a new admin account. Change this after your first login so nobody else can sign up.</div>
+        <button class="btn" id="btnSaveSec" style="margin-top:14px"><i class="fa fa-floppy-disk"></i> Save setup code</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* ================= Firebase ================= */
+var FB_CONFIG = {
+  apiKey: "AIzaSyDnVFiIMU2ZDe1NZhv5J6iT-mHQzpdqVE8",
+  authDomain: "bfhg26-626cf.firebaseapp.com",
+  projectId: "bfhg26-626cf",
+  storageBucket: "bfhg26-626cf.appspot.com"
+};
+firebase.initializeApp(FB_CONFIG);
+var db = firebase.firestore();
+var auth = firebase.auth();
+var FV = firebase.firestore.FieldValue;
+
+var DEFAULT_TPL_RECEIPT = "{name}, purchase confirmed: {package}, GHS {price}. Receipt: {link} Ref: {ref}. Thank you for patronizing WILS DATA DELIVERY!";
+var DEFAULT_TPL_THANKS = "Thank you for patronizing WILS DATA DELIVERY, {name}! Your {package} will be active shortly. We appreciate you!";
+
+var state = { user:null, pub:{}, priv:{}, packages:[], sales:[], customers:[], smsLogs:[], charts:{}, page:'home', repPeriod:'daily' };
+
+/* ================= Helpers ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function money(n){ var v=Number(n)||0; return 'GHS '+v.toFixed(2); }
+function pad(n,l){ return String(n).padStart(l,'0'); }
+function dkeys(d){ var y=d.getFullYear(), m=pad(d.getMonth()+1,2), dd=pad(d.getDate(),2); return { d:y+'-'+m+'-'+dd, m:y+'-'+m, y:String(y), ymd:y+m+dd }; }
+function fmtDT(ts){ if(!ts) return '—'; try { var d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleString(); } catch(e){ return '—'; } }
+function toast(msg,type,ms){ var t=$('toast'); t.textContent=msg; t.className=type||'info'; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(function(){ t.style.display='none'; }, ms||4000); }
+function randToken(n){ var c='abcdef0123456789', s='', b=new Uint8Array(n); crypto.getRandomValues(b); for(var i=0;i<n;i++){ s+=c[b[i]%16]; } return s; }
+function normPhone(raw){
+  var d=(raw||'').replace(/[^\d]/g,'');
+  if(d.indexOf('233')===0 && d.length===12) return { intl:d, local:'0'+d.slice(3) };
+  if(d.indexOf('0')===0 && d.length===10) return { intl:'233'+d.slice(1), local:d };
+  return null;
+}
+function fillTpl(tpl,vars){ return (tpl||'').replace(/\{(\w+)\}/g,function(m,k){ return vars[k]!==undefined?vars[k]:m; }); }
+function smsSegCount(s){
+  var GSM7="@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà^{}\\[~]|€";
+  var g7=true; for(var i=0;i<s.length;i++){ if(GSM7.indexOf(s[i])===-1){ g7=false; break; } }
+  if(g7) return s.length<=160?1:Math.ceil(s.length/153);
+  return s.length<=70?1:Math.ceil(s.length/67);
+}
+function authErrMsg(e){
+  var c=(e&&e.code)||'';
+  if(c.indexOf('invalid-credential')>-1||c.indexOf('wrong-password')>-1||c.indexOf('user-not-found')>-1) return 'Wrong email or password.';
+  if(c.indexOf('email-already-in-use')>-1) return 'That email already has an account. Sign in instead.';
+  if(c.indexOf('weak-password')>-1) return 'Password must be at least 6 characters.';
+  if(c.indexOf('too-many-requests')>-1) return 'Too many attempts. Wait a minute and try again.';
+  if(c.indexOf('network')>-1) return 'Network error. Check your internet connection.';
+  return (e&&e.message)?e.message:'Unknown error';
+}
+function drawChart(id,labels,dss){
+  if(!window.Chart){ return; }
+  if(state.charts[id]){ state.charts[id].destroy(); }
+  state.charts[id]=new Chart($(id),{ type:'bar',
+    data:{ labels:labels, datasets:dss },
+    options:{ responsive:true, maintainAspectRatio:false,
+      scales:{ y:{ beginAtZero:true } },
+      plugins:{ legend:{ position:'bottom' } } } });
+}
+function receiptLink(token){ return (state.pub.receiptBaseUrl||'')+token; }
+
+/* ================= Auth ================= */
+$('showSignup').onclick=function(){ $('loginCard').classList.add('hidden'); $('signupCard').classList.remove('hidden'); $('lgErr').classList.add('hidden'); };
+$('showLogin').onclick=function(){ $('signupCard').classList.add('hidden'); $('loginCard').classList.remove('hidden'); $('suErr').classList.add('hidden'); };
+
+$('loginForm').onsubmit=function(e){
+  e.preventDefault();
+  var btn=$('lgBtn'); btn.disabled=true; $('lgErr').classList.add('hidden');
+  auth.signInWithEmailAndPassword($('lgEmail').value.trim(), $('lgPass').value)
+    .catch(function(e){ $('lgErr').textContent=authErrMsg(e); $('lgErr').classList.remove('hidden'); })
+    .finally(function(){ btn.disabled=false; });
+};
+
+$('signupForm').onsubmit=function(e){
+  e.preventDefault();
+  var btn=$('suBtn'); btn.disabled=true; $('suErr').classList.add('hidden');
+  var email=$('suEmail').value.trim(), pass=$('suPass').value, code=$('suCode').value.trim();
+  db.collection('settings').doc('public').get().then(function(s){
+    var real=(s.exists&&s.data().setupCode)||'';
+    if(!real||real!==code){ throw new Error('Setup code incorrect.'); }
+    return auth.createUserWithEmailAndPassword(email,pass);
+  }).then(function(cred){
+    return db.collection('users').doc(cred.user.uid).set({ email:email, role:'ADMIN', createdAt:FV.serverTimestamp() });
+  }).then(function(){
+    toast('Admin account created. Welcome!','ok');
+  }).catch(function(e){
+    $('suErr').textContent=(e.code?authErrMsg(e):e.message); $('suErr').classList.remove('hidden');
+  }).finally(function(){ btn.disabled=false; });
+};
+
+$('btnLogout').onclick=function(){ auth.signOut().then(function(){ toast('Signed out.','info'); }); };
+
+auth.onAuthStateChanged(function(u){
+  if(u){ state.user=u; showApp(); } else { showLoginView(); }
+});
+
+function showLoginView(){ $('view-app').classList.add('hidden'); $('view-login').classList.remove('hidden'); }
+function showApp(){
+  $('view-login').classList.add('hidden'); $('view-app').classList.remove('hidden');
+  startListeners(); loadSettings(); navigate('home');
+}
+
+/* ================= Navigation ================= */
+var navBtns=document.querySelectorAll('.nav-item[data-page]');
+navBtns.forEach(function(b){ b.onclick=function(){ navigate(b.getAttribute('data-page')); }; });
+
+function navigate(p){
+  state.page=p;
+  document.querySelectorAll('.page').forEach(function(s){ s.classList.remove('active'); });
+  var sec=$('page-'+p); if(sec) sec.classList.add('active');
+  navBtns.forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-page')===p); });
+  if(p==='home') renderHome();
+  if(p==='sale') renderSalePage();
+  if(p==='receipts') renderReceipts();
+  if(p==='sms') renderSms();
+  if(p==='customers') renderCustomers();
+  if(p==='packages') renderPackages();
+  if(p==='reports') renderReports();
+  if(p==='settings') fillSettingsForms();
+}
+
+/* ================= Data listeners ================= */
+function startListeners(){
+  db.collection('packages').onSnapshot(function(s){
+    state.packages=s.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })
+      .sort(function(a,b){ return (a.sortOrder||99)-(b.sortOrder||99) || String(a.name||'').localeCompare(String(b.name||'')); });
+    if(state.page==='home') renderHome();
+    if(state.page==='sale') fillPkgSelect();
+    if(state.page==='packages') renderPackages();
+  }, function(err){ toast('Packages listener: '+err.code,'err',6000); });
+  db.collection('sales').onSnapshot(function(s){
+    state.sales=s.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })
+      .sort(function(a,b){ return tsMs(b.createdAt)-tsMs(a.createdAt); });
+    if(state.page==='home') renderHome();
+    if(state.page==='receipts') renderReceipts();
+    if(state.page==='reports') renderReports();
+  }, function(err){ toast('Sales listener: '+err.code,'err',6000); });
+  db.collection('customers').onSnapshot(function(s){
+    state.customers=s.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })
+      .sort(function(a,b){ return (b.totalSpent||0)-(a.totalSpent||0); });
+    if(state.page==='customers') renderCustomers();
+    if(state.page==='home') renderHome();
+  }, function(err){ toast('Customers listener: '+err.code,'err',6000); });
+  db.collection('smsLogs').onSnapshot(function(s){
+    state.smsLogs=s.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })
+      .sort(function(a,b){ return tsMs(b.createdAt)-tsMs(a.createdAt); });
+    if(state.page==='sms') renderSms();
+    if(state.page==='home') renderHome();
+    if(state.page==='reports') renderReports();
+  }, function(err){ toast('SMS listener: '+err.code,'err',6000); });
+}
+function tsMs(ts){ try { return ts&&ts.toDate?ts.toDate().getTime():0; } catch(e){ return 0; } }
+
+function loadSettings(){
+  db.collection('settings').doc('public').get().then(function(s){
+    state.pub=s.exists?s.data():{};
+    if(state.page==='settings') fillSettingsForms();
+    updateSenderWarn();
+  }).catch(function(e){ toast('Could not load settings/public: '+e.code,'err',6000); });
+  db.collection('settings').doc('private').get().then(function(s){
+    state.priv=s.exists?s.data():{};
+    if(!state.priv.apiKey){ toast('No Arkesel API key saved yet. Add it in Settings.','err',7000); }
+  }).catch(function(){ state.priv={}; toast('settings/private is not readable (security rules). Direct SMS mode will not work until saved.','err',8000); });
+}
+
+/* ================= SMS layer ================= */
+async function sendViaProxy(message, to, sender){
+  var url = state.pub.proxyUrl || '/api/send-sms';
+  var r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ to:to, message:message, sender:sender }) });
+  var txt = await r.text();
+  var data;
+  try { data = JSON.parse(txt); } catch(e){ throw new Error('Proxy did not return JSON. Deploy /api/send-sms.js via GitHub, or switch SMS mode to Direct.'); }
+  return { ok: !!data.ok, code: data.code!==undefined&&data.code!==null?String(data.code):'', raw: data.raw||data, mode:'proxy' };
+}
+async function sendDirect(message, to, sender){
+  var key = state.priv.apiKey;
+  if(!key) throw new Error('No Arkesel API key saved in Settings');
+  var url = 'https://sms.arkesel.com/sms/api?action=send-sms&api_key='+encodeURIComponent(key)+'&to='+encodeURIComponent(to)+'&from='+encodeURIComponent(sender)+'&sms='+encodeURIComponent(message);
+  await fetch(url, { mode:'no-cors' });
+  return { ok:true, code:'', raw:{}, mode:'direct' };
+}
+async function sendSms(message, to, sender){
+  var mode = state.pub.smsMode || 'auto';
+  try {
+    if(mode==='direct') return await sendDirect(message,to,sender);
+    if(mode==='proxy')  return await sendViaProxy(message,to,sender);
+    try { return await sendViaProxy(message,to,sender); }
+    catch(pe){ return await sendDirect(message,to,sender); }
+  } catch(e){
+    return { ok:false, code:'FAIL', raw:{ message:e.message }, mode:'none' };
+  }
+}
+function statusOf(r){
+  if(r.mode==='direct') return { label:'SENT (unconfirmed)', cls:'warn' };
+  if(r.ok) return { label:'SUCCESS', cls:'ok' };
+  return { label:'FAILED', cls:'bad' };
+}
+function badgeFor(label){
+  if(label.indexOf('SUCCESS')>-1) return '<span class="badge ok">'+esc(label)+'</span>';
+  if(label.indexOf('FAILED')>-1) return '<span class="badge bad">'+esc(label)+'</span>';
+  return '<span class="badge warn">'+esc(label)+'</span>';
+}
+function logSms(saleRef, kind, to, message, result){
+  var k = dkeys(new Date());
+  return db.collection('smsLogs').add({
+    saleRef: saleRef||'', kind: kind, phone: to, message: message,
+    mode: result.mode, code: result.code||'', status: statusOf(result).label,
+    gateway: JSON.stringify(result.raw||{}).slice(0,600),
+    segments: smsSegCount(message),
+    dateKey: k.d, monthKey: k.m, yearKey: k.y,
+    createdAt: FV.serverTimestamp()
+  });
+}
+
+/* ================= New sale ================= */
+function selectedPkg(){
+  var id = $('selPkg').value;
+  for(var i=0;i<state.packages.length;i++){ if(state.packages[i].id===id) return state.packages[i]; }
+  return null;
+}
+function fillPkgSelect(){
+  var sel = $('selPkg'); var cur = sel.value;
+  var act = state.packages.filter(function(p){ return p.active!==false; });
+  sel.innerHTML = act.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+money(p.sell)+'</option>'; }).join('');
+  if(cur && act.some(function(p){ return p.id===cur; })) sel.value = cur;
+  updatePkgInfo();
+}
+function updatePkgInfo(){
+  var p = selectedPkg();
+  if(!p){ $('pkgInfo').textContent='No active packages found. Add packages below (Packages page).'; return; }
+  var margin = (Number(p.sell)||0)-(Number(p.cost)||0);
+  $('pkgInfo').textContent = 'Sell '+money(p.sell)+'  |  Cost '+money(p.cost)+'  |  Margin '+money(margin)+'  |  '+(p.network||'')+'  |  '+(p.duration||'');
+}
+function renderSalePage(){ fillPkgSelect(); }
+
+$('selPkg').addEventListener('change', updatePkgInfo);
+
+async function submitSale(e){
+  e.preventDefault();
+  var btn = $('saSubmit');
+  var name = $('saName').value.trim();
+  var ph = normPhone($('saPhone').value);
+  var p = selectedPkg();
+  if(!name){ toast('Enter the customer name.','err'); return; }
+  if(!ph){ toast('Phone must be 10 digits starting with 0 (or 233 + 9 digits).','err',6000); return; }
+  if(!p){ toast('Select a package first. Add packages on the Packages page.','err',6000); return; }
+  btn.disabled = true;
+  try {
+    var pub = state.pub;
+    var k = dkeys(new Date());
+    var cntRef = db.collection('counters').doc('sales');
+    var seq = await db.runTransaction(function(tx){
+      return tx.get(cntRef).then(function(doc){
+        var s = (doc.exists ? (doc.data().seq||0) : 0) + 1;
+        tx.set(cntRef, { seq: s }, { merge: true });
+        return s;
+      });
+    });
+    var ref = 'WDD-'+k.ymd+'-'+pad(seq,3);
+    var token = randToken(20);
+    var amount = Number(p.sell)||0, cost = Number(p.cost)||0;
+    var sale = {
+      ref: ref, customerName: name, phone: ph.intl, localPhone: ph.local,
+      packageId: p.id, packageName: p.name, network: p.network||'', type: p.type||'',
+      amount: amount, cost: cost, profit: Math.round((amount-cost)*100)/100,
+      method: $('saMethod').value, note: $('saNote').value.trim(),
+      status: 'PAID', receiptToken: token,
+      dateKey: k.d, monthKey: k.m, yearKey: k.y, createdAt: FV.serverTimestamp()
+    };
+    await db.collection('sales').doc(ref).set(sale);
+    await db.collection('receipts').doc(token).set({
+      ref: ref, business: pub.businessName||'WILS DATA DELIVERY',
+      customerName: name, phone: ph.local, packageName: p.name, network: p.network||'',
+      amount: amount, method: $('saMethod').value, status: 'PAID',
+      dateKey: k.d, dateStr: new Date().toLocaleString(), createdAt: FV.serverTimestamp()
+    });
+    await db.collection('customers').doc(ph.intl).set({
+      name: name, phone: ph.intl, localPhone: ph.local,
+      totalSpent: FV.increment(amount), purchases: FV.increment(1),
+      lastPurchaseAt: FV.serverTimestamp()
+    }, { merge: true });
+    var vars = { name: name, package: p.name, price: amount.toFixed(2), ref: ref, link: receiptLink(token) };
+    var msg = fillTpl(pub.tplReceipt || DEFAULT_TPL_RECEIPT, vars);
+    var res = await sendSms(msg, ph.intl, pub.senderId || 'WILS DATA');
+    await logSms(ref, 'receipt', ph.intl, msg, res);
+    var st = statusOf(res);
+    var extra = '';
+    if($('saThanks').checked){
+      var t2 = fillTpl(pub.tplThanks || DEFAULT_TPL_THANKS, vars);
+      var r2 = await sendSms(t2, ph.intl, pub.senderId || 'WILS DATA');
+      await logSms(ref, 'thank-you', ph.intl, t2, r2);
+      extra = '<br>Thank-you SMS: '+badgeFor(statusOf(r2).label);
+    }
+    var link = receiptLink(token);
+    $('saleResult').innerHTML =
+      '<div class="ok-box"><b>Sale recorded.</b><br>Receipt ref: <b>'+esc(ref)+'</b><br>'+
+      'Receipt link: <a href="'+esc(link)+'" target="_blank">'+esc(link)+'</a> '+
+      '<button class="btn gray mini copy-link" data-link="'+esc(link)+'">Copy link</button> '+
+      '<a class="btn mini" style="background:#1d4ed8" href="'+esc(link)+'" target="_blank">Open receipt</a><br>'+
+      'Receipt SMS: '+badgeFor(st.label)+extra+
+      (st.label==='SENT (unconfirmed)' ? '<br><span class="hint">Direct mode cannot read the gateway response. Deploy the /api function for confirmed status.</span>' : '')+
+      '</div>';
+    var cb = document.querySelector('#saleResult .copy-link');
+    if(cb){ cb.onclick = function(){ navigator.clipboard.writeText(cb.getAttribute('data-link')).then(function(){ toast('Receipt link copied.','ok'); }); }; }
+    toast('Sale '+ref+' recorded. SMS: '+st.label, st.cls==='bad'?'err':'ok', 6000);
+    $('saName').value=''; $('saPhone').value=''; $('saNote').value='';
+  } catch(err){
+    toast('Sale failed: '+err.message, 'err', 8000);
+  } finally {
+    btn.disabled = false;
+  }
+}
+$('saSubmit').addEventListener('click', submitSale);
+
+/* ================= Receipts page ================= */
+function renderReceipts(){
+  var rows = state.sales.slice(0,200).map(function(s){
+    var link = receiptLink(s.receiptToken);
+    return '<tr><td><b>'+esc(s.ref)+'</b></td><td>'+esc(fmtDT(s.createdAt))+'</td><td>'+esc(s.customerName)+'</td><td>'+esc(s.localPhone||'')+'</td><td>'+esc(s.packageName)+'</td><td>'+money(s.amount)+'</td>'+
+      '<td><a class="btn mini" style="background:#1d4ed8" href="'+esc(link)+'" target="_blank">Open</a> '+
+      '<button class="btn gray mini cp" data-l="'+esc(link)+'">Copy link</button> '+
+      '<button class="btn gold mini rs" data-id="'+esc(s.id)+'">Resend SMS</button></td></tr>';
+  }).join('');
+  $('tblReceipts').innerHTML = rows || '<tr><td colspan="7">No sales yet.</td></tr>';
+  document.querySelectorAll('#tblReceipts .cp').forEach(function(b){
+    b.onclick = function(){ navigator.clipboard.writeText(b.getAttribute('data-l')).then(function(){ toast('Link copied.','ok'); }); };
+  });
+  document.querySelectorAll('#tblReceipts .rs').forEach(function(b){
+    b.onclick = function(){ var s = state.sales.find(function(x){ return x.id===b.getAttribute('data-id'); }); if(s) resendReceiptSms(s); };
+  });
+}
+async function resendReceiptSms(s){
+  var ph = s.phone || normPhone(s.localPhone).intl;
+  var vars = { name: s.customerName, package: s.packageName, price: (Number(s.amount)||0).toFixed(2), ref: s.ref, link: receiptLink(s.receiptToken) };
+  var msg = fillTpl(state.pub.tplReceipt || DEFAULT_TPL_RECEIPT, vars);
+  var res = await sendSms(msg, ph, state.pub.senderId || 'WILS DATA');
+  await logSms(s.ref, 'receipt-resend', ph, msg, res);
+  toast('Resend to '+ph+': '+statusOf(res).label, statusOf(res).cls==='bad'?'err':'ok', 6000);
+}
+
+/* ================= SMS log page ================= */
+function renderSms(){
+  var f = $('smsFilter').value;
+  var list = state.smsLogs.filter(function(m){
+    if(f==='ok') return m.status.indexOf('FAILED')===-1;
+    if(f==='fail') return m.status.indexOf('FAILED')>-1;
+    return true;
+  }).slice(0,300);
+  var rows = list.map(function(m){
+    return '<tr><td>'+esc(fmtDT(m.createdAt))+'</td><td>'+esc(m.kind||'')+'</td><td>'+esc(m.phone)+'</td>'+
+      '<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(m.message)+'">'+esc(m.message)+'</td>'+
+      '<td>'+(m.segments||1)+'</td><td>'+badgeFor(m.status||'')+'</td>'+
+      '<td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc((m.code||'')+' '+(m.gateway||''))+'">'+esc(m.code||'')+'</td></tr>';
+  }).join('');
+  $('tblSms').innerHTML = rows || '<tr><td colspan="7">No messages yet.</td></tr>';
+}
+$('smsFilter').addEventListener('change', renderSms);
+
+/* ================= Customers page ================= */
+function renderCustomers(){
+  var rows = state.customers.slice(0,300).map(function(c){
+    return '<tr><td>'+esc(c.name)+'</td><td>'+esc(c.localPhone||c.phone)+'</td><td>'+(c.purchases||0)+'</td><td>'+money(c.totalSpent)+'</td><td>'+esc(fmtDT(c.lastPurchaseAt))+'</td>'+
+      '<td><a class="btn mini" style="background:#15803d" href="https://wa.me/'+esc(c.phone)+'" target="_blank"><i class="fa fa-whatsapp"></i> Chat</a></td></tr>';
+  }).join('');
+  $('tblCustomers').innerHTML = rows || '<tr><td colspan="6">No customers yet.</td></tr>';
+}
+
+/* ================= Packages page ================= */
+function pkgSlug(name){ return (String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')) || ('pkg-'+randToken(6)); }
+function renderPackages(){
+  var rows = state.packages.map(function(p){
+    var margin=(Number(p.sell)||0)-(Number(p.cost)||0);
+    return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.network||'')+'</td><td>'+esc(p.type||'')+'</td><td>'+money(p.sell)+'</td><td>'+money(p.cost)+'</td><td>'+money(margin)+'</td><td>'+esc(p.duration||'')+'</td>'+
+      '<td>'+(p.active===false?'<span class="badge bad">Inactive</span>':'<span class="badge ok">Active</span>')+'</td>'+
+      '<td><button class="btn gray mini pe" data-id="'+esc(p.id)+'">Edit</button> '+
+      '<button class="btn mini pt" data-id="'+esc(p.id)+'">'+(p.active===false?'Activate':'Deactivate')+'</button> '+
+      '<button class="btn red mini pd" data-id="'+esc(p.id)+'">Delete</button></td></tr>';
+  }).join('');
+  $('tblPackages').innerHTML = rows || '<tr><td colspan="9">No packages. Add your first one above.</td></tr>';
+  document.querySelectorAll('#tblPackages .pe').forEach(function(b){
+    b.onclick = function(){
+      var p = state.packages.find(function(x){ return x.id===b.getAttribute('data-id'); });
+      if(!p) return;
+      $('pkgEditId').value=p.id; $('pkgName').value=p.name||''; $('pkgNetwork').value=p.network||'MTN';
+      $('pkgType').value=p.type||'Data bundle'; $('pkgSell').value=p.sell; $('pkgCost').value=p.cost;
+      $('pkgDuration').value=p.duration||'No Expiry';
+      $('pkgFormTitle').textContent='Edit package: '+p.name;
+      $('pkgCancel').classList.remove('hidden');
+    };
+  });
+  document.querySelectorAll('#tblPackages .pt').forEach(function(b){
+    b.onclick = function(){
+      var p = state.packages.find(function(x){ return x.id===b.getAttribute('data-id'); });
+      if(!p) return;
+      db.collection('packages').doc(p.id).set({ active: p.active===false }, { merge:true }).then(function(){ toast('Package updated.','ok'); });
+    };
+  });
+  document.querySelectorAll('#tblPackages .pd').forEach(function(b){
+    b.onclick = function(){
+      if(!confirm('Delete this package? Old sales keep their records.')) return;
+      db.collection('packages').doc(b.getAttribute('data-id')).delete().then(function(){ toast('Package deleted.','ok'); });
+    };
+  });
+}
+$('pkgSave').onclick = function(){
+  var name = $('pkgName').value.trim();
+  var sell = Number($('pkgSell').value), cost = Number($('pkgCost').value)||0;
+  if(!name || !(sell>0)){ toast('Package name and selling price are required.','err'); return; }
+  var id = $('pkgEditId').value || pkgSlug(name);
+  var maxOrder = state.packages.reduce(function(m,p){ return Math.max(m, p.sortOrder||0); }, 0);
+  db.collection('packages').doc(id).set({
+    name: name, network: $('pkgNetwork').value, type: $('pkgType').value,
+    sell: sell, cost: cost, duration: $('pkgDuration').value.trim() || 'No Expiry',
+    active: true, sortOrder: $('pkgEditId').value ? undefined : maxOrder+1
+  }, { merge: true }).then(function(){
+    toast('Package saved.','ok');
+    $('pkgEditId').value=''; $('pkgName').value=''; $('pkgSell').value=''; $('pkgCost').value='';
+    $('pkgFormTitle').textContent='Add package'; $('pkgCancel').classList.add('hidden');
+  }).catch(function(e){ toast('Save failed: '+e.message,'err',6000); });
+};
+$('pkgCancel').onclick = function(){
+  $('pkgEditId').value=''; $('pkgName').value=''; $('pkgSell').value=''; $('pkgCost').value='';
+  $('pkgFormTitle').textContent='Add package'; $('pkgCancel').classList.add('hidden');
+};
+
+/* ================= Reports ================= */
+document.querySelectorAll('[data-period]').forEach(function(b){
+  b.onclick = function(){
+    state.repPeriod = b.getAttribute('data-period');
+    document.querySelectorAll('[data-period]').forEach(function(x){
+      x.className = 'btn mini ' + (x===b ? '' : 'gray');
+    });
+    $('repMonthWrap').classList.toggle('hidden', state.repPeriod!=='monthly');
+    $('repYearWrap').classList.toggle('hidden', state.repPeriod!=='monthly' && state.repPeriod!=='yearly');
+    renderReports();
+  };
+});
+$('repMonth').addEventListener('change', renderReports);
+$('repYear').addEventListener('change', renderReports);
+
+function sumSales(rows){
+  var r={ count:0, rev:0, cost:0, profit:0 };
+  rows.forEach(function(s){ r.count++; r.rev+=Number(s.amount)||0; r.cost+=Number(s.cost)||0; r.profit+=Number(s.profit)||0; });
+  r.rev=Math.round(r.rev*100)/100; r.cost=Math.round(r.cost*100)/100; r.profit=Math.round(r.profit*100)/100;
+  return r;
+}
+function sumSms(rows){
+  var r={ ok:0, fail:0 };
+  rows.forEach(function(m){ if(String(m.status||'').indexOf('FAILED')>-1) r.fail++; else r.ok++; });
+  return r;
+}
+function renderReports(){
+  var salesByKey={}, smsByKey={};
+  state.sales.forEach(function(s){ (salesByKey[s.dateKey]=salesByKey[s.dateKey]||[]).push(s); });
+  state.smsLogs.forEach(function(m){ (smsByKey[m.dateKey]=smsByKey[m.dateKey]||[]).push(m); });
+  var labels=[], rows=[], title='Daily breakdown';
+  if(state.repPeriod==='daily'){
+    for(var i=29;i>=0;i--){
+      var d=new Date(Date.now()-i*86400000), k=dkeys(d), kk=k.d;
+      labels.push(d.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+      rows.push({ label: kk, s: sumSales(salesByKey[kk]||[]), m: sumSms(smsByKey[kk]||[]) });
+    }
+  } else if(state.repPeriod==='monthly'){
+    title='Monthly breakdown';
+    var ym = $('repMonth').value || dkeys(new Date()).m;
+    if(!$('repMonth').value) $('repMonth').value = ym;
+    var y=Number(ym.slice(0,4));
+    var mon=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    for(var mi=1;mi<=12;mi++){
+      var mk=y+'-'+pad(mi,2);
+      var salesInMonth={}, smsInMonth={};
+      Object.keys(salesByKey).forEach(function(dk){ if(dk.slice(0,7)===mk) (salesInMonth[dk]=salesInMonth[dk]||[]).push.apply(salesInMonth[dk], salesByKey[dk]); });
+      Object.keys(smsByKey).forEach(function(dk){ if(dk.slice(0,7)===mk) (smsInMonth[dk]=smsInMonth[dk]||[]).push.apply(smsInMonth[dk], smsByKey[dk]); });
+      labels.push(mon[mi-1].slice(0,3));
+      rows.push({ label: mon[mi-1]+' '+y, s: sumSales(Object.values(salesInMonth).flat()), m: sumSms(Object.values(smsInMonth).flat()) });
+    }
+  } else {
+    title='Yearly breakdown';
+    var ys={};
+    Object.keys(salesByKey).concat(Object.keys(smsByKey)).forEach(function(dk){ ys[dk.slice(0,4)]=1; });
+    ys[dkeys(new Date()).y]=1;
+    var ylist=Object.keys(ys).sort();
+    $('repYear').innerHTML = ylist.map(function(yy){ return '<option value="'+yy+'">'+yy+'</option>'; }).join('');
+    var sy=$('repYear').value||ylist[ylist.length-1];
+    $('repYear').value=sy;
+    ylist.forEach(function(yy){
+      var salesInYear={}, smsInYear={};
+      Object.keys(salesByKey).forEach(function(dk){ if(dk.slice(0,4)===sy) (salesInYear[dk]=salesInYear[dk]||[]).push.apply(salesInYear[dk], salesByKey[dk]); });
+      Object.keys(smsByKey).forEach(function(dk){ if(dk.slice(0,4)===sy) (smsInYear[dk]=smsInYear[dk]||[]).push.apply(smsInYear[dk], smsByKey[dk]); });
+      labels.push(yy);
+      rows.push({ label: yy, s: sumSales(Object.values(salesInYear).flat()), m: sumSms(Object.values(smsInYear).flat()) });
+    });
+  }
+  $('repTableTitle').textContent=title;
+  var tot={ count:0, rev:0, cost:0, profit:0, ok:0, fail:0 };
+  var trs = rows.map(function(r){
+    tot.count+=r.s.count; tot.rev+=r.s.rev; tot.cost+=r.s.cost; tot.profit+=r.s.profit; tot.ok+=r.m.ok; tot.fail+=r.m.fail;
+    return '<tr><td><b>'+esc(r.label)+'</b></td><td>'+r.s.count+'</td><td>'+money(r.s.rev)+'</td><td>'+money(r.s.cost)+'</td><td>'+money(r.s.profit)+'</td><td>'+r.m.ok+'</td><td>'+r.m.fail+'</td></tr>';
+  }).join('');
+  trs += '<tr style="background:#f8fafc;font-weight:700"><td>TOTAL</td><td>'+tot.count+'</td><td>'+money(tot.rev)+'</td><td>'+money(tot.cost)+'</td><td>'+money(tot.profit)+'</td><td>'+tot.ok+'</td><td>'+tot.fail+'</td></tr>';
+  $('tblReports').innerHTML = trs;
+  drawChart('chartReports', labels, [
+    { label:'Revenue (GHS)', data: rows.map(function(r){ return r.s.rev; }), backgroundColor:'#0b7a3e' },
+    { label:'Profit (GHS)', data: rows.map(function(r){ return r.s.profit; }), backgroundColor:'#f5b301' }
+  ]);
+}
+
+/* ================= Home page ================= */
+function renderHome(){
+  var today=dkeys(new Date()).d, month=dkeys(new Date()).m;
+  var tS=sumSales(state.sales.filter(function(s){ return s.dateKey===today; }));
+  var mS=sumSales(state.sales.filter(function(s){ return s.monthKey===month; }));
+  var aS=sumSales(state.sales);
+  var mSms=sumSms(state.smsLogs.filter(function(m){ return m.monthKey===month; }));
+  var tSms=sumSms(state.smsLogs.filter(function(m){ return m.dateKey===today; }));
+  $('kTodaySales').textContent=tS.count;
+  $('kTodayProfit').textContent='Profit '+money(tS.profit);
+  $('kTodayRev').textContent=money(tS.rev);
+  $('kTodaySms').textContent=(tSms.ok+tSms.fail)+' SMS today';
+  $('kMonthRev').textContent=money(mS.rev);
+  $('kMonthProfit').textContent='Profit '+money(mS.profit);
+  $('kMonthSms').textContent=mSms.ok;
+  $('kMonthSmsFail').textContent=mSms.fail+' failed';
+  $('kAllRev').textContent=money(aS.rev);
+  $('kAllProfit').textContent='Profit '+money(aS.profit);
+  $('kCustomers').textContent=state.customers.length;
+  $('kAllSales').textContent=state.sales.length+' sales total';
+  $('tblRecent').innerHTML = state.sales.slice(0,6).map(function(s){
+    return '<tr><td>'+esc(s.ref)+'</td><td>'+esc(fmtDT(s.createdAt))+'</td><td>'+esc(s.customerName)+'</td><td>'+esc(s.packageName)+'</td><td>'+money(s.amount)+'</td><td><span class="badge ok">'+esc(s.status||'PAID')+'</span></td></tr>';
+  }).join('') || '<tr><td colspan="6">No sales yet. Record your first sale on the New Sale page.</td></tr>';
+  var labels=[], data=[];
+  for(var i=13;i>=0;i--){
+    var d=new Date(Date.now()-i*86400000), k=dkeys(d);
+    labels.push(d.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+    data.push(sumSales(state.sales.filter(function(s){ return s.dateKey===k.d; })).rev);
+  }
+  drawChart('chartHome', labels, [{ label:'Revenue (GHS)', data:data, backgroundColor:'#0b7a3e' }]);
+}
+
+/* ================= Settings page ================= */
+function fillSettingsForms(){
+  var p=state.pub, v=state.priv;
+  $('stName').value=p.businessName||'WILS DATA DELIVERY';
+  $('stPhone').value=p.phone||'0599762656';
+  $('stWa').value=p.whatsapp||'0599762656';
+  $('stMomoNum').value=p.momoNumber||'0599762656';
+  $('stMomoName').value=p.momoName||'Sowa Wilson';
+  $('stMomoNet').value=p.momoNetwork||'MTN';
+  $('stBaseUrl').value=p.receiptBaseUrl||'';
+  $('stSenderId').value=p.senderId||'WILS DATA';
+  $('stMode').value=p.smsMode||'auto';
+  $('stProxy').value=p.proxyUrl||'/api/send-sms';
+  $('stTplReceipt').value=p.tplReceipt||DEFAULT_TPL_RECEIPT;
+  $('stTplThanks').value=p.tplThanks||DEFAULT_TPL_THANKS;
+  $('stSetupCode').value=p.setupCode||'WILS2026';
+  $('stApiKey').value='';
+  $('stApiKey').placeholder = v.apiKey ? 'API key saved (ends ...'+String(v.apiKey).slice(-4)+')' : 'saved in Firebase settings/private';
+  updateSenderWarn();
+}
+function updateSenderWarn(){
+  var v=$('stSenderId').value||state.pub.senderId||'';
+  var w=$('stSenderWarn');
+  if(v.length>11){ w.textContent='TOO LONG: '+v.length+' of 11 max characters. MTN will reject it. Use a shorter ID (spaces allowed), e.g. WILS DATA.'; w.style.color='#b91c1c'; }
+  else if(v.length===0){ w.textContent='Sender ID is empty.'; w.style.color='#b91c1c'; }
+  else { w.textContent='OK: '+v.length+'/11 characters.'; w.style.color='#166534'; }
+}
+$('stSenderId').addEventListener('input', updateSenderWarn);
+$('btnSaveBiz').onclick=function(){
+  db.collection('settings').doc('public').set({
+    businessName:$('stName').value.trim(), phone:$('stPhone').value.trim(), whatsapp:$('stWa').value.trim(),
+    momoNumber:$('stMomoNum').value.trim(), momoName:$('stMomoName').value.trim(), momoNetwork:$('stMomoNet').value.trim(),
+    receiptBaseUrl:$('stBaseUrl').value.trim()
+  }, { merge:true }).then(function(){ toast('Business info saved.','ok'); })
+  .catch(function(e){ toast('Save failed: '+e.message,'err',6000); });
+};
+$('btnSaveSms').onclick=function(){
+  var sender=$('stSenderId').value.trim();
+  if(sender.length>11){ toast('Sender ID too long (max 11 characters).','err',6000); return; }
+  db.collection('settings').doc('public').set({
+    senderId:sender, smsMode:$('stMode').value, proxyUrl:$('stProxy').value.trim()
+  }, { merge:true }).then(function(){
+    state.pub.senderId=sender; state.pub.smsMode=$('stMode').value; state.pub.proxyUrl=$('stProxy').value.trim();
+    var key=$('stApiKey').value.trim();
+    if(key){ return db.collection('settings').doc('private').set({ apiKey:key }, { merge:true }).then(function(){ state.priv.apiKey=key; }); }
+  }).then(function(){ toast('Gateway settings saved.','ok'); })
+  .catch(function(e){ toast('Save failed: '+e.message,'err',6000); });
+};
+$('btnSaveTpl').onclick=function(){
+  db.collection('settings').doc('public').set({
+    tplReceipt:$('stTplReceipt').value, tplThanks:$('stTplThanks').value
+  }, { merge:true }).then(function(){ toast('Templates saved.','ok'); })
+  .catch(function(e){ toast('Save failed: '+e.message,'err',6000); });
+};
+$('btnSaveSec').onclick=function(){
+  db.collection('settings').doc('public').set({
+    setupCode:$('stSetupCode').value.trim()
+  }, { merge:true }).then(function(){ toast('Setup code saved.','ok'); })
+  .catch(function(e){ toast('Save failed: '+e.message,'err',6000); });
+};
+$('btnTestSms').onclick=async function(){
+  var raw=$('stPhone').value.trim()||state.pub.phone||'';
+  var ph=normPhone(raw);
+  if(!ph){ toast('Save a valid business phone first.','err'); return; }
+  var btn=$('btnTestSms'); btn.disabled=true;
+  var msg='WILS DATA DELIVERY test message. If you can read this, your SMS gateway is working correctly.';
+  var res=await sendSms(msg, ph.intl, state.pub.senderId||'WILS DATA');
+  await logSms('', 'test', ph.intl, msg, res);
+  var st=statusOf(res);
+  toast('Test SMS: '+st.label+(res.code?' (code '+res.code+')':''), st.cls==='bad'?'err':'ok', 7000);
+  btn.disabled=false;
+};
+
+</script>
+</body>
+</html>
