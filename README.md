@@ -1,6 +1,6 @@
 # WILS DATA DELIVERY — Sales & SMS Receipt System
 
-A complete system for recording data-bundle sales, generating public receipt pages, and sending receipt/thank-you SMS through your Arkesel account. Every successful message is logged and aggregated daily, monthly, and yearly so you can trace income at a glance.
+A complete system for recording data-bundle sales, generating public receipt pages, and sending one thank-you SMS (with the receipt link inside) through your Arkesel account. Every successful message is logged and aggregated daily, monthly, and yearly so you can trace income at a glance.
 
 ## What's included
 
@@ -62,8 +62,8 @@ https://YOUR-SITE.vercel.app/receipt.html?t=
    - generates receipt ref `WDD-20261226-001`
    - writes the sale (with cost + profit) to Firestore
    - publishes the public receipt page and stores its secret link
-   - sends the receipt SMS with the link, optional separate thank-you SMS
-   - logs both messages with the gateway response
+   - sends ONE SMS: the thank-you message with the receipt link inside
+   - logs the message with the real gateway response
 3. Reports -> Daily / Monthly / Yearly tabs show sales count, revenue, cost, profit, and SMS success/failure per period, with charts and totals.
 
 ## Vercel settings checklist
@@ -99,17 +99,23 @@ Ghana carriers reject sender IDs longer than **11 characters**. `WILS DATA DELIV
 
 Editable in Settings -> Message templates. Variables: `{name}` `{package}` `{price}` `{ref}` `{link}`.
 
-Default receipt SMS (already saved in your Firebase settings and verified live — passes Arkesel's content filter consistently):
+Default SMS (already saved in your Firebase settings — one message, thanks + link):
 
 ```
-Thank you for patronizing WILS DATA DELIVERY, {name}! Your receipt: {link} Ref: {ref}.
+Thanks for patronizing us, {name}! We hope to serve you again. Happy New Year! Receipt: {link}
 ```
 
-The customer receives ONE message: the thank-you with the receipt link. Leave the extra thank-you SMS box on the New Sale page unchecked.
+The customer receives exactly ONE message. The link opens the full receipt with the package size, amount, date and status.
 
-The package size and price are not in the SMS on purpose — Arkesel's anti-fraud filter blocks messages that combine the receipt link with the package size or "purchase confirmed" wording. The receipt page linked in the SMS shows all the details (package, price, date, status).
+**The data amount cannot ride in the same SMS as the link.** Arkesel's anti-fraud filter rejects any message that mentions the bundle size together with a URL — confirmed live on 2026-12-27 with six different spellings (`6GB`, `6 GB`, `6gig`, `Order: 6GB`, with and without extra wording — every one rejected with `prohibited content`). The size and amount are the first thing the customer sees on the receipt page the link opens. If you would rather have the amount inside the SMS and share the link by WhatsApp instead, paste this into Settings -> Message templates:
 
-Cost tip: the long Vercel URL pushes the message just past the 160-character single-segment limit, so it costs 2 SMS credits. To get to 1 credit, remove ` Ref: {ref}` from the template and/or use a shorter site domain.
+```
+Thanks for patronizing us, {name}! Your {package} is on the way. We hope to serve you again. Happy New Year!
+```
+
+Cost tip: the long Vercel URL pushes the message just past the 160-character single-segment limit, so it costs 2 SMS credits. To get back to 1 credit, remove `Happy New Year! ` after the holidays and/or use a shorter site domain.
+
+Delivery-speed note (confirmed live 2026-12-27): messages **with a link** are held by Arkesel for manual review before they go out — anywhere from minutes to several hours — while messages **without a link** are delivered instantly. If instant arrival matters most, use the no-link template above and share the receipt link on WhatsApp (Receipts page -> Copy link).
 
 ## Wiring your own admin page (integration contract)
 
@@ -187,9 +193,8 @@ Note: after publishing, sales/customers/smsLogs are only writable by signed-in d
 
 | Symptom | Fix |
 |---|---|
-| SMS FAILED with `SENDER_ID_NOT_REGISTERED` / code 114 | **Register a sender ID first.** Arkesel refuses to send until one exists on your account: Arkesel dashboard -> **Sender IDs** -> register e.g. `WILS DATA` (max 11 chars) -> wait for approval -> make sure it is saved in Dashboard -> Settings -> SMS gateway. This was confirmed live during testing: the API key works, but the account had no registered sender ID, so every send was rejected. |
-| SMS FAILED with code 112 | Sender ID longer than 11 characters (e.g. `WILS DATA DELIVERY` = 18). Use `WILS DATA` or shorter. |
-| SMS FAILED with `prohibited content` | Arkesel's anti-fraud filter rejected the wording (confirmed by live testing). Rules that keep messages passing: never write `data` or `bundle` in lowercase anywhere in the message — this includes package names (`5GB MTN` is safe, `5GB data` is not); do not put the package size in the same message as the receipt link; avoid "purchase confirmed" phrasing together with the link. The default template passes consistently — if you edit it, re-test with the Send test SMS button. |
+| **SMS shows SUCCESS but the phone receives NOTHING** (message status is `PENDING APPROVAL` in Arkesel — check any message id via `GET https://sms.arkesel.com/api/v2/sms/{id}` with header `api-key`) | Two causes, both confirmed live. (1) **Sender ID not yet approved** — everything queues, nothing arrives; fix in Arkesel dashboard -> **Sender IDs** -> approve `WILS DATA` (or contact support@arkesel.com). The moment approval cleared on 2026-12-27, the whole overnight queue flushed and every held message flipped to DELIVERED. (2) **Messages with a link** — even after approval they sit in Arkesel's manual review queue for minutes-to-hours; messages without a link send instantly. Remember the dashboard's SUCCESS only means "accepted by Arkesel", not "delivered". |
+| SMS FAILED with `prohibited content` | Arkesel's anti-fraud filter rejected the wording (separate gate from the approval queue above; runs instantly at send time). Rules confirmed by live testing: never write `data` or `bundle` in lowercase anywhere (`5GB MTN` is safe, `5GB data` is not); never put the package size / amount in the same message as the receipt link (blocked in all six spellings tested); avoid "purchase confirmed" phrasing together with the link. The default template passes consistently — if you edit it, re-test with the Send test SMS button. |
 | SMS FAILED with code 102 / auth error | Wrong API key — re-save it in Settings |
 | Log shows SENT (unconfirmed) | You are in direct mode; deploy via GitHub with the /api function (Option A) |
 | Receipt link 404 | Update Receipt link base URL in Settings to your real Vercel domain |

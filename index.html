@@ -167,9 +167,8 @@ tr:hover td{background:#f8fafc}
             </select></div>
           <div><label>Note (optional)</label><input id="saNote" type="text" placeholder="optional note"></div>
         </div>
-        <div style="margin-top:14px"><label style="display:flex;align-items:center;gap:8px;font-weight:500;font-size:13.5px"><input type="checkbox" id="saThanks" style="width:auto"> Also send a separate thank-you SMS</label></div>
         <button class="btn" id="saSubmit" style="margin-top:16px"><i class="fa fa-bolt"></i> Record sale, create receipt &amp; send SMS</button>
-        <div class="hint" style="margin-top:10px">The customer phone is auto-formatted to 233... for the SMS gateway. The receipt link is public — anyone holding it can view that receipt.</div>
+        <div class="hint" style="margin-top:10px">One SMS is sent to the customer: a thank-you message with the receipt link. The customer phone is auto-formatted to 233... for the SMS gateway. The receipt link is public — anyone holding it can view that receipt.</div>
       </div>
       <div id="saleResult"></div>
     </section>
@@ -291,8 +290,7 @@ tr:hover td{background:#f8fafc}
 
       <div class="card" style="max-width:760px">
         <h3>Message templates</h3>
-        <div><label>Receipt SMS</label><textarea id="stTplReceipt"></textarea></div>
-        <div style="margin-top:10px"><label>Thank-you SMS</label><textarea id="stTplThanks"></textarea></div>
+        <div><label>Thank-you SMS (includes the receipt link)</label><textarea id="stTplReceipt"></textarea></div>
         <div class="hint" style="margin-top:8px">Variables: <b>{name}</b> <b>{package}</b> <b>{price}</b> <b>{ref}</b> <b>{link}</b>. Keep it short and avoid emojis to stay within 1-2 SMS segments.</div>
         <button class="btn" id="btnSaveTpl" style="margin-top:14px"><i class="fa fa-floppy-disk"></i> Save templates</button>
       </div>
@@ -327,8 +325,7 @@ var db = firebase.firestore();
 var auth = firebase.auth();
 var FV = firebase.firestore.FieldValue;
 
-var DEFAULT_TPL_RECEIPT = "Thank you for patronizing WILS DATA DELIVERY, {name}! Your receipt: {link} Ref: {ref}.";
-var DEFAULT_TPL_THANKS = "Thank you for patronizing WILS DATA DELIVERY, {name}! Your {package} will be active shortly. We appreciate you!";
+var DEFAULT_TPL_RECEIPT = "Thanks for patronizing us, {name}! We hope to serve you again. Happy New Year! Receipt: {link}";
 
 var state = { user:null, pub:{}, priv:{}, packages:[], sales:[], customers:[], smsLogs:[], charts:{}, page:'home', repPeriod:'daily' };
 
@@ -597,22 +594,15 @@ async function submitSale(e){
     var vars = { name: name, package: p.name, price: amount.toFixed(2), ref: ref, link: receiptLink(token) };
     var msg = fillTpl(pub.tplReceipt || DEFAULT_TPL_RECEIPT, vars);
     var res = await sendSms(msg, ph.intl, pub.senderId || 'WILS DATA');
-    await logSms(ref, 'receipt', ph.intl, msg, res);
+    await logSms(ref, 'thank-you', ph.intl, msg, res);
     var st = statusOf(res);
-    var extra = '';
-    if($('saThanks').checked){
-      var t2 = fillTpl(pub.tplThanks || DEFAULT_TPL_THANKS, vars);
-      var r2 = await sendSms(t2, ph.intl, pub.senderId || 'WILS DATA');
-      await logSms(ref, 'thank-you', ph.intl, t2, r2);
-      extra = '<br>Thank-you SMS: '+badgeFor(statusOf(r2).label);
-    }
     var link = receiptLink(token);
     $('saleResult').innerHTML =
       '<div class="ok-box"><b>Sale recorded.</b><br>Receipt ref: <b>'+esc(ref)+'</b><br>'+
       'Receipt link: <a href="'+esc(link)+'" target="_blank">'+esc(link)+'</a> '+
       '<button class="btn gray mini copy-link" data-link="'+esc(link)+'">Copy link</button> '+
       '<a class="btn mini" style="background:#1d4ed8" href="'+esc(link)+'" target="_blank">Open receipt</a><br>'+
-      'Receipt SMS: '+badgeFor(st.label)+extra+
+      'Thank-you SMS: '+badgeFor(st.label)+
       (st.label==='SENT (unconfirmed)' ? '<br><span class="hint">Direct mode cannot read the gateway response. Deploy the /api function for confirmed status.</span>' : '')+
       '</div>';
     var cb = document.querySelector('#saleResult .copy-link');
@@ -649,7 +639,7 @@ async function resendReceiptSms(s){
   var vars = { name: s.customerName, package: s.packageName, price: (Number(s.amount)||0).toFixed(2), ref: s.ref, link: receiptLink(s.receiptToken) };
   var msg = fillTpl(state.pub.tplReceipt || DEFAULT_TPL_RECEIPT, vars);
   var res = await sendSms(msg, ph, state.pub.senderId || 'WILS DATA');
-  await logSms(s.ref, 'receipt-resend', ph, msg, res);
+  await logSms(s.ref, 'thank-you-resend', ph, msg, res);
   toast('Resend to '+ph+': '+statusOf(res).label, statusOf(res).cls==='bad'?'err':'ok', 6000);
 }
 
@@ -866,7 +856,6 @@ function fillSettingsForms(){
   $('stMode').value=p.smsMode||'auto';
   $('stProxy').value=p.proxyUrl||'/api/send-sms';
   $('stTplReceipt').value=p.tplReceipt||DEFAULT_TPL_RECEIPT;
-  $('stTplThanks').value=p.tplThanks||DEFAULT_TPL_THANKS;
   $('stSetupCode').value=p.setupCode||'WILS2026';
   $('stApiKey').value='';
   $('stApiKey').placeholder = v.apiKey ? 'API key saved (ends ...'+String(v.apiKey).slice(-4)+')' : 'saved in Firebase settings/private';
@@ -902,7 +891,7 @@ $('btnSaveSms').onclick=function(){
 };
 $('btnSaveTpl').onclick=function(){
   db.collection('settings').doc('public').set({
-    tplReceipt:$('stTplReceipt').value, tplThanks:$('stTplThanks').value
+    tplReceipt:$('stTplReceipt').value
   }, { merge:true }).then(function(){ toast('Templates saved.','ok'); })
   .catch(function(e){ toast('Save failed: '+e.message,'err',6000); });
 };
