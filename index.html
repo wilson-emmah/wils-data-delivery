@@ -711,14 +711,23 @@ $('pkgSave').onclick = function(){
   var name = $('pkgName').value.trim();
   var sell = Number($('pkgSell').value), cost = Number($('pkgCost').value)||0;
   if(!name || !(sell>0)){ toast('Package name and selling price are required.','err'); return; }
-  var id = $('pkgEditId').value || pkgSlug(name);
-  var maxOrder = state.packages.reduce(function(m,p){ return Math.max(m, p.sortOrder||0); }, 0);
-  db.collection('packages').doc(id).set({
+  var editing = $('pkgEditId').value;
+  var id = editing || pkgSlug(name);
+  if(!editing && state.packages.some(function(x){ return x.id===id; })){
+    toast('A package named "'+name+'" already exists. Edit it from the table instead.','err',6000); return;
+  }
+  var prev = editing ? state.packages.find(function(x){ return x.id===editing; }) : null;
+  var data = {
     name: name, network: $('pkgNetwork').value, type: $('pkgType').value,
     sell: sell, cost: cost, duration: $('pkgDuration').value.trim() || 'No Expiry',
-    active: true, sortOrder: $('pkgEditId').value ? undefined : maxOrder+1
-  }, { merge: true }).then(function(){
-    toast('Package saved.','ok');
+    active: prev ? (prev.active!==false) : true
+  };
+  if(!editing){
+    var maxOrder = state.packages.reduce(function(m,p){ return Math.max(m, p.sortOrder||0); }, 0);
+    data.sortOrder = maxOrder+1;
+  }
+  db.collection('packages').doc(id).set(data, { merge: true }).then(function(){
+    toast(editing ? 'Package updated.' : 'Package saved.','ok');
     $('pkgEditId').value=''; $('pkgName').value=''; $('pkgSell').value=''; $('pkgCost').value='';
     $('pkgFormTitle').textContent='Add package'; $('pkgCancel').classList.add('hidden');
   }).catch(function(e){ toast('Save failed: '+e.message,'err',6000); });
